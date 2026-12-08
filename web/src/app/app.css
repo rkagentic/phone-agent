@@ -1,0 +1,40 @@
+.top {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.9rem 1.5rem;
+  background: var(--surface-1);
+  box-shadow: 0 1px 0 var(--border);
+}
+
+.brand {
+  color: var(--text-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.subtitle {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.server {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.server.down {
+  color: var(--text-primary);
+}
+
+.banner {
+  margin: 1rem 1.5rem 0;
+}
+
+main {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}

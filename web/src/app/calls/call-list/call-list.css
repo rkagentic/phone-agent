@@ -1,0 +1,44 @@
+.page-header {
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.live {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--axis);
+}
+
+[data-live='open'] .dot {
+  background: var(--accent);
+}
+
+.calls a {
+  color: var(--text-primary);
+}
+
+.notice {
+  padding: 1.5rem;
+  border-radius: 8px;
+  background: var(--surface-1);
+  box-shadow: 0 0 0 1px var(--border);
+  color: var(--text-secondary);
+}
+
+.notice p {
+  margin: 0.25rem 0;
+}

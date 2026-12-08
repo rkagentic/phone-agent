@@ -1,0 +1,149 @@
+/*
+ * Colour roles. Chart series slots 1-3 and the chrome come from a validated categorical palette
+ * (checked for lightness band, chroma, colour-vision-deficiency separation and contrast in light
+ * and dark). Status colours are reserved for state and always sit next to a text label.
+ */
+:root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface-1: #ffffff;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11, 11, 11, 0.1);
+  --accent: #257de0;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --status-warning: #fbb315;
+  --status-critical: #dc3c3d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface-1: #191919;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --grid: #303030;
+    --axis: #474747;
+    --border: rgba(255, 255, 255, 0.1);
+    --accent: #338ced;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+  }
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text-primary);
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 600;
+}
+
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+a {
+  color: var(--accent);
+}
+
+code,
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.875em;
+}
+
+.muted {
+  color: var(--text-secondary);
+}
+
+.notice.error {
+  color: var(--text-primary);
+}
+
+/* Fake-provider and hand-off notices. */
+.banner {
+  padding: 0.6rem 0.9rem;
+  border-radius: 6px;
+  background: var(--surface-1);
+  box-shadow: 0 0 0 1px var(--border);
+  font-size: 0.875rem;
+}
+
+.banner.fake {
+  box-shadow:
+    inset 4px 0 0 var(--status-warning),
+    0 0 0 1px var(--border);
+}
+
+.chip {
+  display: inline-block;
+  padding: 0 0.45rem;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--border);
+  font-size: 0.75rem;
+}
+
+.chip.fake {
+  background: var(--status-warning);
+  color: #0b0b0b;
+  box-shadow: none;
+}
+
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  background: var(--surface-1);
+}
+
+table.data caption {
+  padding-bottom: 0.4rem;
+  text-align: left;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+table.data th,
+table.data td {
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--grid);
+  text-align: left;
+  vertical-align: top;
+}
+
+table.data thead th {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  border-bottom-color: var(--axis);
+}
+
+table.data tbody th {
+  font-weight: 500;
+}
+
+table.data .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

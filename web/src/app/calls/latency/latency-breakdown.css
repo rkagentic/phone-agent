@@ -1,0 +1,220 @@
+:host {
+  display: block;
+}
+
+.viz {
+  margin: 0;
+}
+
+.summary {
+  margin: 0 0 0.5rem;
+  color: var(--text-secondary);
+}
+
+.summary strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+[data-stage='llm'] {
+  --c: var(--series-1);
+}
+[data-stage='tts'] {
+  --c: var(--series-2);
+}
+[data-stage='send'] {
+  --c: var(--series-3);
+}
+
+.swatch {
+  background: var(--c);
+}
+
+/* label column | plot | room for the value at the bar tip */
+.chart {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr) 4.5rem;
+  column-gap: 0.75rem;
+  position: relative;
+}
+
+.gridlines {
+  grid-column: 2;
+  position: relative;
+  pointer-events: none;
+}
+
+.gridline {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--grid);
+}
+
+.gridline:first-child {
+  background: var(--axis);
+}
+
+.row-label {
+  grid-column: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 2.25rem;
+  line-height: 1.15;
+}
+
+.row-label .name {
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+}
+
+.row-label .outcome {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.row-plot {
+  grid-column: 2;
+  position: relative;
+  min-height: 2.25rem;
+}
+
+/* The hit target spans the row height; the painted bar is 16px in the middle. */
+.seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /* 2px of surface between touching segments */
+  width: max(0px, calc(var(--w) - 2px));
+  cursor: default;
+  outline: none;
+}
+
+.seg.last {
+  width: var(--w);
+}
+
+.seg::before {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 8px) 0;
+  background: var(--c);
+}
+
+.seg.last::before {
+  border-radius: 0 4px 4px 0;
+}
+
+.seg.active::before {
+  filter: brightness(1.12);
+}
+
+.seg:focus-visible::before {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.total {
+  position: absolute;
+  top: 50%;
+  transform: translate(0.4rem, -50%);
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.no-audio {
+  position: absolute;
+  top: 50%;
+  left: 0.5rem;
+  transform: translateY(-50%);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.tooltip {
+  position: absolute;
+  bottom: calc(50% + 12px);
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  background: var(--surface-1);
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 4px 12px rgb(0 0 0 / 0.12);
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.tooltip strong {
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.tooltip .range {
+  font-variant-numeric: tabular-nums;
+}
+
+.axis {
+  grid-column: 2;
+  position: relative;
+  height: 1.25rem;
+  border-top: 1px solid var(--axis);
+}
+
+.tick {
+  position: absolute;
+  top: 0.2rem;
+  transform: translateX(-50%);
+  font-size: 0.6875rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.axis-title {
+  grid-column: 2;
+  padding-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.data {
+  margin-top: 1.25rem;
+}
+
+.empty {
+  color: var(--text-secondary);
+}

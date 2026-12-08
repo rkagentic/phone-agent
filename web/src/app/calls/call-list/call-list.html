@@ -1,0 +1,75 @@
+<header class="page-header">
+  <h1>Calls</h1>
+  <p class="live" [attr.data-live]="live()" role="status">
+    <span class="dot" aria-hidden="true"></span>
+    @switch (live()) {
+      @case ('open') {
+        Live updates on
+      }
+      @case ('reconnecting') {
+        Live updates reconnecting…
+      }
+      @case ('closed') {
+        Live updates unavailable
+      }
+      @default {
+        Connecting…
+      }
+    }
+    @if (inProgress() > 0) {
+      · {{ inProgress() }} in progress
+    }
+  </p>
+</header>
+
+@if (loadState() === 'error' && calls().length === 0) {
+  <p class="notice error" role="alert">Could not load calls from the server.</p>
+} @else if (loadState() === 'loading' && calls().length === 0) {
+  <p class="notice">Loading…</p>
+} @else if (calls().length === 0) {
+  <div class="notice empty">
+    <p>No calls yet.</p>
+    <p>
+      Point a Twilio number's voice webhook at <code>/twilio/voice</code>, or run
+      <code>npm run fake-call</code> in <code>server/</code> against a server started with
+      <code>PROVIDER_MODE=fake</code>.
+    </p>
+  </div>
+} @else {
+  <table class="data calls">
+    <thead>
+      <tr>
+        <th scope="col">Started</th>
+        <th scope="col">Caller</th>
+        <th scope="col">Status</th>
+        <th scope="col" class="num">Turns</th>
+        <th scope="col" class="num">Barge-ins</th>
+        <th scope="col" class="num">Tool calls</th>
+        <th scope="col">Hand-off</th>
+        <th scope="col">Providers</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (call of calls(); track call.id) {
+        <tr [attr.data-call-id]="call.id">
+          <td>
+            <a [routerLink]="['/calls', call.id]">{{ call.startedAt | date: 'MMM d, HH:mm:ss' }}</a>
+          </td>
+          <td>{{ call.from ?? 'unknown' }}</td>
+          <td><app-call-status-badge [status]="call.status" [state]="call.state" /></td>
+          <td class="num">{{ call.turnCount }}</td>
+          <td class="num">{{ call.interruptionCount }}</td>
+          <td class="num">{{ call.toolCallCount }}</td>
+          <td>{{ call.handoff ? 'requested' : '—' }}</td>
+          <td>
+            @if (call.providerMode === 'fake') {
+              <span class="chip fake">fake</span>
+            } @else {
+              <span class="chip">live</span>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}

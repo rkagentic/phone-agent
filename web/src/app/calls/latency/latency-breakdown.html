@@ -1,0 +1,110 @@
+@if (rows().length === 0) {
+  <p class="empty">No turns yet.</p>
+} @else {
+  <figure class="viz">
+    <figcaption>
+      <p class="summary">
+        @if (medianFirstAudio() !== null) {
+          Median time to first audio:
+          <strong>{{ formatMs(medianFirstAudio()) }}</strong>
+          over {{ measuredCallerTurns() }} completed caller
+          {{ measuredCallerTurns() === 1 ? 'turn' : 'turns' }}.
+        } @else {
+          No completed caller turns measured yet.
+        }
+      </p>
+      <ul class="legend" aria-label="Stages">
+        @for (s of stages; track s.stage) {
+          <li [title]="s.description">
+            <span class="swatch" [attr.data-stage]="s.stage"></span>{{ s.label }}
+          </li>
+        }
+      </ul>
+    </figcaption>
+
+    <div class="chart" role="group" aria-label="Latency per turn, in milliseconds">
+      <div class="gridlines" aria-hidden="true" [style.grid-row]="'1 / ' + (rows().length + 1)">
+        @for (t of ticks(); track t) {
+          <span class="gridline" [style.left.%]="pct(t)"></span>
+        }
+      </div>
+
+      @for (row of rows(); track row.index; let i = $index) {
+        <div class="row-label" [style.grid-row]="i + 1">
+          <span class="name">{{ row.label }}</span>
+          <span class="outcome">{{ row.outcome }}</span>
+        </div>
+        <div class="row-plot" [style.grid-row]="i + 1">
+          @if (row.totalMs === null) {
+            <span class="no-audio">no audio sent</span>
+          } @else {
+            @for (seg of row.segments; track seg.stage; let last = $last) {
+              <span
+                class="seg"
+                tabindex="0"
+                role="img"
+                [attr.data-stage]="seg.stage"
+                [class.last]="last"
+                [class.active]="isActive(row.index, seg.stage)"
+                [style.left.%]="pct(seg.startMs)"
+                [style.--w]="pct(seg.endMs - seg.startMs) + '%'"
+                [attr.aria-label]="segmentAria(row.label, seg)"
+                (mouseenter)="show(row.index, seg.stage)"
+                (mouseleave)="hide()"
+                (focus)="show(row.index, seg.stage)"
+                (blur)="hide()"
+              ></span>
+              @if (isActive(row.index, seg.stage)) {
+                <span
+                  class="tooltip"
+                  role="tooltip"
+                  [style.left.%]="pct((seg.startMs + seg.endMs) / 2)"
+                >
+                  <strong>{{ formatMs(seg.endMs - seg.startMs) }}</strong>
+                  <span>{{ stageLabel(seg.stage) }}</span>
+                  <span class="range">{{ formatMs(seg.startMs) }} → {{ formatMs(seg.endMs) }}</span>
+                </span>
+              }
+            }
+            <span class="total" [style.left.%]="pct(row.totalMs)">{{ formatMs(row.totalMs) }}</span>
+          }
+        </div>
+      }
+
+      <div class="axis" aria-hidden="true" [style.grid-row]="rows().length + 1">
+        @for (t of ticks(); track t) {
+          <span class="tick" [style.left.%]="pct(t)">{{ t }}</span>
+        }
+      </div>
+      <div class="axis-title" aria-hidden="true" [style.grid-row]="rows().length + 2">
+        ms after the caller stopped speaking (greeting: after the call connected)
+      </div>
+    </div>
+  </figure>
+
+  <table class="data">
+    <caption>
+      Per-turn latency (cumulative ms from end of caller speech)
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Turn</th>
+        <th scope="col">Outcome</th>
+        <th scope="col" class="num">LLM first token</th>
+        <th scope="col" class="num">TTS first byte</th>
+        <th scope="col" class="num">First audio sent</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track row.index) {
+        <tr>
+          <th scope="row">{{ row.label }}</th>
+          <td>{{ row.outcome }}</td>
+          <td class="num">{{ formatMs(row.llmFirstTokenMs) }}</td>
+          <td class="num">{{ formatMs(row.ttsFirstByteMs) }}</td>
+          <td class="num">{{ formatMs(row.firstAudioSentMs) }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}

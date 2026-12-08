@@ -1,0 +1,163 @@
+<p class="back"><a routerLink="/calls">← All calls</a></p>
+
+@switch (view().kind) {
+  @case ('loading') {
+    <p class="notice">Loading…</p>
+  }
+  @case ('not-found') {
+    <p class="notice" role="alert">No call with this id.</p>
+  }
+  @case ('error') {
+    <p class="notice error" role="alert">Could not load this call from the server.</p>
+  }
+}
+
+@if (call(); as call) {
+  <header class="page-header">
+    <h1>Call from {{ call.from ?? 'unknown caller' }}</h1>
+    <app-call-status-badge [status]="call.status" [state]="call.state" />
+    @if (live(); as live) {
+      <span class="live" role="status">{{ live === 'open' ? 'live' : live }}</span>
+    }
+  </header>
+
+  @if (call.providerMode === 'fake') {
+    <p class="banner fake" role="note">
+      Fake providers: this call used scripted speech-to-text, a rule-based model and a tone
+      generator in place of Deepgram and Claude. Its latencies measure this server's pipeline only.
+    </p>
+  }
+
+  <dl class="facts">
+    <div>
+      <dt>Started</dt>
+      <dd>{{ call.startedAt | date: 'medium' }}</dd>
+    </div>
+    <div>
+      <dt>Duration</dt>
+      <dd>{{ formatDuration(call.startedAt, call.endedAt) }}{{ call.endedAt ? '' : ' so far' }}</dd>
+    </div>
+    <div>
+      <dt>Ended by</dt>
+      <dd>{{ call.endReason ?? '—' }}</dd>
+    </div>
+    <div>
+      <dt>To</dt>
+      <dd>{{ call.to ?? '—' }}</dd>
+    </div>
+    <div>
+      <dt>Call SID</dt>
+      <dd class="mono">{{ call.callSid }}</dd>
+    </div>
+    <div>
+      <dt>Providers</dt>
+      <dd>{{ call.providers.stt }} · {{ call.providers.llm }} · {{ call.providers.tts }}</dd>
+    </div>
+  </dl>
+
+  @if (call.handoff; as handoff) {
+    <p class="banner" role="note">
+      Hand-off to a person requested: “{{ handoff.reason }}” (stub: nothing is transferred).
+    </p>
+  }
+
+  <section aria-labelledby="latency-heading">
+    <h2 id="latency-heading">Latency per turn</h2>
+    <app-latency-breakdown [turns]="call.turns" />
+  </section>
+
+  <section aria-labelledby="transcript-heading">
+    <h2 id="transcript-heading">Transcript</h2>
+    @if (call.transcript.length === 0) {
+      <p class="muted">Nothing said yet.</p>
+    } @else {
+      <ol class="transcript">
+        @for (entry of call.transcript; track $index) {
+          <li [attr.data-role]="entry.role" [class.interrupted]="entry.interrupted">
+            <div class="who">
+              <span>{{ entry.role === 'caller' ? 'Caller' : 'Agent' }}</span>
+              <span class="muted">turn {{ entry.turn }} · {{ entry.at | date: 'HH:mm:ss' }}</span>
+              @if (entry.interrupted) {
+                <span class="tag">interrupted</span>
+              }
+            </div>
+            <p class="text">
+              @if (entry.text) {
+                {{ entry.text }}
+              } @else {
+                <span class="muted">(nothing heard before the barge-in)</span>
+              }
+            </p>
+            @if (entry.interrupted && entry.generatedText && entry.generatedText !== entry.text) {
+              <details>
+                <summary>Generated before the cut-off</summary>
+                <p>{{ entry.generatedText }}</p>
+              </details>
+            }
+          </li>
+        }
+      </ol>
+    }
+  </section>
+
+  <section aria-labelledby="tools-heading">
+    <h2 id="tools-heading">Tool calls</h2>
+    @if (call.toolCalls.length === 0) {
+      <p class="muted">No tool calls.</p>
+    } @else {
+      <ol class="tools">
+        @for (tool of call.toolCalls; track tool.id) {
+          <li [class.error]="tool.isError">
+            <div class="who">
+              <span class="mono">{{ tool.name }}</span>
+              <span class="muted">turn {{ tool.turn }} · {{ formatMs(tool.durationMs) }}</span>
+              @if (tool.isError) {
+                <span class="tag critical">error</span>
+              }
+            </div>
+            <div class="io">
+              <div>
+                <h3>Input</h3>
+                <pre>{{ tool.input | json }}</pre>
+              </div>
+              <div>
+                <h3>Result</h3>
+                <pre>{{ tool.output | json }}</pre>
+              </div>
+            </div>
+          </li>
+        }
+      </ol>
+    }
+  </section>
+
+  <section aria-labelledby="interruptions-heading">
+    <h2 id="interruptions-heading">Barge-ins</h2>
+    @if (call.interruptions.length === 0) {
+      <p class="muted">The caller did not interrupt the agent.</p>
+    } @else {
+      <table class="data">
+        <thead>
+          <tr>
+            <th scope="col">Turn</th>
+            <th scope="col">At</th>
+            <th scope="col">Agent was</th>
+            <th scope="col">Caller heard</th>
+            <th scope="col">Generated</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (i of call.interruptions; track $index) {
+            <tr>
+              <td>{{ i.turn }}</td>
+              <td>{{ i.at | date: 'HH:mm:ss' }}</td>
+              <td>{{ i.state }}</td>
+              <td>{{ i.heardText || '—' }}</td>
+              <td>{{ i.generatedText || '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+}

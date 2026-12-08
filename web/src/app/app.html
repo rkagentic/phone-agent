@@ -1,0 +1,26 @@
+<header class="top">
+  <a class="brand" routerLink="/calls">phone-agent</a>
+  <span class="subtitle">Northgate Cycle Works (fictional) · call dashboard</span>
+  @switch (health().kind) {
+    @case ('down') {
+      <span class="server down" role="status">server unreachable</span>
+    }
+    @case ('ok') {
+      <span class="server" role="status">server up</span>
+    }
+  }
+</header>
+
+@if (health(); as h) {
+  @if (h.kind === 'ok' && h.health.providerMode === 'fake') {
+    <p class="banner fake" role="note">
+      <strong>Fake providers</strong> (<code>PROVIDER_MODE=fake</code>): this server answers calls
+      with scripted speech-to-text, a rule-based model and a tone generator. No Deepgram or Claude
+      requests are made.
+    </p>
+  }
+}
+
+<main>
+  <router-outlet />
+</main>
