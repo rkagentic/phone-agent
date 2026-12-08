@@ -22,6 +22,11 @@ export default tseslint.config(
     },
   },
   {
+    // Vitest's asymmetric matchers (expect.any, expect.stringContaining, ...) are typed `any`.
+    files: ['test/**/*.ts'],
+    rules: { '@typescript-eslint/no-unsafe-assignment': 'off' },
+  },
+  {
     files: ['eslint.config.js'],
     extends: [tseslint.configs.disableTypeChecked],
   },

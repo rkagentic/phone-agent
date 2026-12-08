@@ -51,7 +51,7 @@ async function setup(script: Script) {
       return Promise.resolve({ send: () => undefined, close: () => Promise.resolve() });
     },
   };
-  const repo = { insert: () => Promise.resolve(), replace: () => Promise.resolve() };
+  const repo = { insert: () => Promise.resolve(), replace: () => Promise.resolve(true) };
   const recorder = await CallRecorder.create(
     repo as unknown as CallsRepository,
     new CallEventBus(),

@@ -1,0 +1,55 @@
+# Full stack: MongoDB, the voice server (Twilio webhook + media stream + API) and the dashboard.
+#   cp .env.example .env    # add keys for live calls
+#   docker compose up -d --build
+# Offline demo with scripted fake providers (no keys, no real calls):
+#   PROVIDER_MODE=fake docker compose up -d --build
+name: phone-agent
+
+services:
+  mongo:
+    image: mongo:8.0.38
+    ports:
+      - "27119:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  server:
+    build: ./server
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/phone_agent
+      PORT: "4200"
+      PROVIDER_MODE: ${PROVIDER_MODE:-live}
+    ports:
+      - "4200:4200"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4200/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  web:
+    build: ./web
+    ports:
+      - "4201:8080"
+    depends_on:
+      server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  mongo-data:

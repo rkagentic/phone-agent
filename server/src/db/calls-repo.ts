@@ -31,8 +31,10 @@ export class CallsRepository {
     await this.calls.insertOne(doc);
   }
 
-  async replace(doc: CallDoc): Promise<void> {
-    await this.calls.replaceOne({ _id: doc._id }, doc);
+  /** Replace the stored document. Returns false if no document has this id. */
+  async replace(id: ObjectId, body: Omit<CallDoc, '_id'>): Promise<boolean> {
+    const res = await this.calls.replaceOne({ _id: id }, body);
+    return res.matchedCount === 1;
   }
 
   /** Calls left "in-progress" by a previous process can never finish; mark them failed. */
@@ -220,7 +222,10 @@ export class CallRecorder {
     do {
       this.dirty = false;
       try {
-        await this.repo.replace(structuredClone(this.doc));
+        // Clone the body only: structuredClone would turn the ObjectId into a plain object.
+        const { _id, ...body } = this.doc;
+        const found = await this.repo.replace(_id, structuredClone(body));
+        if (!found) this.logger.warn({ callId: this.id }, 'call document missing; update dropped');
       } catch (err) {
         this.logger.error({ err, callId: this.id }, 'failed to persist call');
       }
