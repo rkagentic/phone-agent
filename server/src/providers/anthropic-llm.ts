@@ -26,8 +26,9 @@ const MAX_STREAM_RETRIES = 2;
  * - Tools set `eager_input_streaming: true`; inputs are validated with Zod before running
  *   (see tools/registry.ts), and a `max_tokens`/`refusal` stop never runs that turn's tools.
  * - The history is append-only (completed assistant turns are replayed verbatim, thinking blocks
- *   included). An interruption is recorded by annotating the *next* user turn, never by editing
- *   an earlier one.
+ *   included) and strictly alternates user/assistant. An interruption is recorded by annotating
+ *   the *next* user turn, never by editing an earlier one; if the history already ends with a user
+ *   message, the new blocks are appended to it (see `appendUserContent`).
  * - Refusal fallback: `fallbacks: "default"` with beta `server-side-fallback-2026-07-01` on
  *   models that support it (configurable with ANTHROPIC_REFUSAL_FALLBACK).
  */
@@ -85,7 +86,7 @@ class AnthropicConversation implements Conversation {
       this.pendingNote = null;
     }
     content.push({ type: 'text', text: userText });
-    this.messages.push({ role: 'user', content });
+    this.appendUserContent(content);
 
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
       let message: Anthropic.Beta.Messages.BetaMessage | null = null;
@@ -158,6 +159,27 @@ class AnthropicConversation implements Conversation {
       }
     }
     yield { type: 'done', stopReason: 'tool_round_limit' };
+  }
+
+  /**
+   * Add the caller's turn so that roles keep strictly alternating. The history can already end
+   * with a user message when the previous reply produced no assistant turn: a barge-in or a
+   * refusal mid-stream, an API error, or the tool-round limit (which leaves the `tool_result`
+   * turn last). The new blocks are then appended to that message after its existing content, so
+   * `tool_result` blocks stay first and everything already sent remains an unchanged prefix.
+   */
+  private appendUserContent(content: BetaContentBlockParam[]): void {
+    const last = this.messages.at(-1);
+    if (last?.role !== 'user') {
+      this.messages.push({ role: 'user', content });
+      return;
+    }
+    const existing: BetaContentBlockParam[] =
+      typeof last.content === 'string' ? [{ type: 'text', text: last.content }] : last.content;
+    this.messages[this.messages.length - 1] = {
+      role: 'user',
+      content: [...existing, ...content],
+    };
   }
 
   private requestParams(): Anthropic.Beta.Messages.MessageCreateParamsStreaming {

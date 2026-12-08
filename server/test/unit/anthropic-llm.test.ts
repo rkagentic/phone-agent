@@ -107,6 +107,15 @@ function model(fetch: ReturnType<typeof fakeFetch>['fetch'], config = CONFIG) {
   return new AnthropicLanguageModel(config, silentLogger, client);
 }
 
+type Message = { role: string; content: Record<string, unknown>[] };
+
+/** The Messages API expects turns to alternate, starting with the user. */
+function expectAlternating(messages: Message[]): void {
+  expect(messages.map((m) => m.role)).toEqual(
+    messages.map((_m, i) => (i % 2 === 0 ? 'user' : 'assistant')),
+  );
+}
+
 async function collect(iter: AsyncIterable<LlmEvent>): Promise<LlmEvent[]> {
   const out: LlmEvent[] = [];
   for await (const e of iter) out.push(e);
@@ -223,12 +232,108 @@ describe('AnthropicLanguageModel', () => {
     await collect(
       convo.reply('Book ten', { signal: new AbortController().signal, runTool: vi.fn() }),
     );
-    const messages = requests[1]?.body.messages as { role: string; content: { text: string }[] }[];
-    // The aborted reply is not in the history; the next user turn carries the note.
-    expect(messages.map((m) => m.role)).toEqual(['user', 'user']);
-    expect(messages[1]?.content.map((c) => c.text)).toEqual([
-      '[The caller interrupted your last reply before hearing any of it.]',
-      'Book ten',
+    const messages = requests[1]?.body.messages as Message[];
+    // The aborted reply is not in the history. The next turn, with the interruption note, is
+    // appended to the still-unanswered user message rather than sent as a second user message.
+    expectAlternating(messages);
+    expect(messages).toEqual([
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'Any slots?' },
+          {
+            type: 'text',
+            text: '[The caller interrupted your last reply before hearing any of it.]',
+          },
+          { type: 'text', text: 'Book ten' },
+        ],
+      },
+    ]);
+    // What was already sent stays an unchanged prefix (prompt cache).
+    expect((requests[0]?.body.messages as Message[])[0]?.content).toEqual(
+      messages[0]?.content.slice(0, 1),
+    );
+  });
+
+  it('keeps roles alternating after a barge-in during a later tool round', async () => {
+    const encoder = new TextEncoder();
+    const hanging = (signal: AbortSignal) =>
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(encoder.encode(sse(messageEvents([], 'end_turn').slice(0, 1))));
+          signal.addEventListener('abort', () => {
+            controller.error(new DOMException('aborted', 'AbortError'));
+          });
+        },
+      });
+    const { fetch, requests } = fakeFetch([
+      sse(
+        messageEvents(
+          [{ type: 'tool_use', id: 'toolu_1', name: 'get_opening_hours', input: {} }],
+          'tool_use',
+        ),
+      ),
+      hanging,
+      sse(messageEvents([{ type: 'text', text: 'Sure.' }], 'end_turn')),
+    ]);
+    const controller = new AbortController();
+    const runTool = vi.fn<ToolRunner>(() => {
+      // The caller barges in while the tool runs; the follow-up stream is then aborted.
+      setTimeout(() => {
+        controller.abort();
+      }, 5);
+      return Promise.resolve({ isError: false, output: { ok: true } });
+    });
+    const convo = model(fetch).startConversation({ system: 'S', tools: TOOLS });
+    await collect(convo.reply('Hours?', { signal: controller.signal, runTool }));
+    await collect(convo.reply('Never mind', { signal: new AbortController().signal, runTool }));
+
+    const messages = requests[2]?.body.messages as Message[];
+    expectAlternating(messages);
+    expect(messages.at(-1)?.content).toEqual([
+      expect.objectContaining({ type: 'tool_result', tool_use_id: 'toolu_1' }),
+      { type: 'text', text: 'Never mind' },
+    ]);
+  });
+
+  it('keeps roles alternating after the tool-round limit, tool results first', async () => {
+    const toolRound = (n: number) =>
+      sse(
+        messageEvents(
+          [{ type: 'tool_use', id: `toolu_${n}`, name: 'get_opening_hours', input: {} }],
+          'tool_use',
+        ),
+      );
+    const { fetch, requests } = fakeFetch([
+      toolRound(1),
+      toolRound(2),
+      toolRound(3),
+      toolRound(4),
+      sse(messageEvents([{ type: 'text', text: 'Sorry about that.' }], 'end_turn')),
+    ]);
+    const runTool = vi.fn<ToolRunner>(() => Promise.resolve({ isError: false, output: {} }));
+    const convo = model(fetch).startConversation({ system: 'S', tools: TOOLS });
+
+    const events = await collect(
+      convo.reply('Hours?', { signal: new AbortController().signal, runTool }),
+    );
+    expect(events.at(-1)).toEqual({ type: 'done', stopReason: 'tool_round_limit' });
+    expect(runTool).toHaveBeenCalledTimes(4);
+
+    convo.noteInterruption('');
+    await collect(convo.reply('Hello?', { signal: new AbortController().signal, runTool }));
+    expect(requests).toHaveLength(5);
+    for (const request of requests) expectAlternating(request.body.messages as Message[]);
+
+    const last = (requests[4]?.body.messages as Message[]).at(-1);
+    expect(last?.role).toBe('user');
+    expect(last?.content).toEqual([
+      expect.objectContaining({ type: 'tool_result', tool_use_id: 'toolu_4' }),
+      {
+        type: 'text',
+        text: '[The caller interrupted your last reply before hearing any of it.]',
+      },
+      { type: 'text', text: 'Hello?' },
     ]);
   });
 
@@ -251,10 +356,8 @@ describe('AnthropicLanguageModel', () => {
     expect(events).toEqual([{ type: 'done', stopReason: 'max_tokens' }]);
 
     await collect(convo.reply('again', { signal: new AbortController().signal, runTool }));
-    const messages = requests[1]?.body.messages as {
-      role: string;
-      content: Record<string, unknown>[];
-    }[];
+    const messages = requests[1]?.body.messages as Message[];
+    expectAlternating(messages);
     expect(messages[2]?.content[0]).toMatchObject({
       type: 'tool_result',
       tool_use_id: 'toolu_9',
@@ -273,9 +376,16 @@ describe('AnthropicLanguageModel', () => {
     );
     expect(events.at(-1)).toEqual({ type: 'done', stopReason: 'refusal' });
     await collect(convo.reply('y', { signal: new AbortController().signal, runTool: vi.fn() }));
-    expect((requests[1]?.body.messages as { role: string }[]).map((m) => m.role)).toEqual([
-      'user',
-      'user',
+    const messages = requests[1]?.body.messages as Message[];
+    expectAlternating(messages);
+    expect(messages).toEqual([
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'x' },
+          { type: 'text', text: 'y' },
+        ],
+      },
     ]);
   });
 
