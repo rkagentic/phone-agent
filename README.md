@@ -271,6 +271,11 @@ CodeQL and Dependabot (weekly, grouped) are configured in `.github/`.
 - **Atomic slot claims instead of transactions.** Unique `_id`s per 30-minute block and bay make conflicting bookings fail on insert. This works on a standalone `mongod`.
 - **SSE for the dashboard, not WebSockets.** Updates only flow one way, and SSE reconnects by itself. After a reconnect, the call list refetches in case it missed updates.
 - **The call document is the unit of persistence.** One document per call keeps the detail view a single read. The trade-off is that very long calls grow one document; MongoDB's 16 MB limit is far beyond a phone call.
+- **Dependency install scripts are denied, on purpose.** npm 11 does not run a dependency's install scripts unless `allowScripts` in `package.json` approves them. That is npm's default, not an `.npmrc` setting. Each project records an explicit decision for every such package. Its `.npmrc` sets `strict-allow-scripts=true`, so a new dependency with an unreviewed install script makes `npm ci` fail instead of being skipped silently. CI pins Node 24.23.0, the version in the Dockerfiles, so CI and the image builds apply the same policy. None of the denied scripts is needed:
+  - `esbuild` (server and web): the script checks that the platform binary package is present, downloading it if not, and swaps the `bin/esbuild` JS shim for the native binary. `npm ci` installs the platform package from the lockfile. tsx and the Angular build call esbuild's JS API, which runs that binary directly. The shim swap only speeds up the `esbuild` command line, which nothing here uses.
+  - `lmdb` and `msgpackr-extract` (Angular build cache): the script checks for a prebuilt binary and compiles from source only if none fits. The prebuilt binaries come from per-platform optional packages and load at runtime without the script.
+  - `@parcel/watcher` (dev-server file watching): the script compiles from source only when `npm_config_build_from_source=true`.
+  - `fsevents` (macOS only): ships a prebuilt binary; the script would only rebuild it.
 
 ## Limitations
 

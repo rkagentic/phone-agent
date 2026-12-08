@@ -2,7 +2,7 @@
 
 FROM node:24.23.0-alpine AS build
 WORKDIR /app
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json .npmrc ./
 RUN npm ci
 COPY angular.json tsconfig.json tsconfig.app.json ./
 COPY public ./public
