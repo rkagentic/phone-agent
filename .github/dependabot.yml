@@ -51,9 +51,10 @@ updates:
     schedule:
       interval: weekly
     ignore:
-      # CI's MongoDB service is pinned to the same 8.0 line; majors are upgraded deliberately.
+      # Stay on MongoDB's 8.0 long-term-support line, which CI's MongoDB service also uses;
+      # patch updates still come through, minor and major versions are upgraded deliberately.
       - dependency-name: mongo
-        update-types: ["version-update:semver-major"]
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       compose-minor-and-patch:
         update-types: [minor, patch]
