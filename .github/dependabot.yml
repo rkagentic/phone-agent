@@ -4,6 +4,10 @@ updates:
     directory: /server
     schedule:
       interval: weekly
+    ignore:
+      # Node is pinned to 24 LTS (.nvmrc / CI and the Dockerfiles); majors are upgraded deliberately.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       server-minor-and-patch:
         update-types: [minor, patch]
@@ -12,6 +16,10 @@ updates:
     directory: /web
     schedule:
       interval: weekly
+    ignore:
+      # Node is pinned to 24 LTS (.nvmrc / CI and the Dockerfiles); majors are upgraded deliberately.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       angular:
         patterns: ["@angular/*", "@angular-devkit/*", "angular-eslint"]
@@ -30,6 +38,10 @@ updates:
     directories: [/server, /web]
     schedule:
       interval: weekly
+    ignore:
+      # Node is pinned to 24 LTS (.nvmrc / CI and the Dockerfiles); majors are upgraded deliberately.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
     groups:
       docker-minor-and-patch:
         update-types: [minor, patch]
@@ -38,6 +50,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # CI's MongoDB service is pinned to the same 8.0 line; majors are upgraded deliberately.
+      - dependency-name: mongo
+        update-types: ["version-update:semver-major"]
     groups:
       compose-minor-and-patch:
         update-types: [minor, patch]
