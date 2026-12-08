@@ -1,0 +1,17 @@
+# Dependencies and build output
+node_modules/
+dist/
+.angular/
+coverage/
+*.tsbuildinfo
+
+# Environment (never commit real secrets; .env.example is the template)
+.env
+.env.*
+!.env.example
+
+# Editors and OS
+.DS_Store
+.vscode/
+.idea/
+*.log
