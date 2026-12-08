@@ -9,7 +9,7 @@ COPY public ./public
 COPY src ./src
 RUN npx ng build
 
-FROM nginx:1.30.8-alpine
+FROM nginx:1.31.0-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist/web/browser /usr/share/nginx/html
 EXPOSE 8080
